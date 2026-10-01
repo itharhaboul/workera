@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { signupUser, loginUser } from '../services/authService.js';
+import { signupUser, loginUser } from '../services/authService';
 
 export async function signup(req: Request, res: Response) {
   try {

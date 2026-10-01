@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import prisma from '../lib/prisma.js';
+import prisma from '../lib/prisma';
+// 3lsh services yhtag lib ????
 
 const INVALID_CREDENTIALS = "Invalid email or password";
 
@@ -19,11 +20,8 @@ export async function signupUser(email: string, password: string, username: stri
       data: { email, username, passwordHash },
     });
   } catch (err: any) {
-    // race condition : deux signups simultanés passent le findUnique
-    // avant qu'aucun n'ait fini son insert -> la contrainte @unique
-    // en DB rejette le deuxième avec le code Prisma P2002
     if (err.code === 'P2002') {
-      throw { status: 409, message: "Email already in use" };
+      throw { status: 409, message: "eemail already in use" };
     }
     throw err;
   }

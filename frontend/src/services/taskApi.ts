@@ -1,0 +1,80 @@
+import type { Task } from '../type/task';
+
+const API_URL = import.meta.env.VITE_API_URL_TASKS; 
+
+export async function getTasksRequest(): Promise<Task[]> {
+  const token = localStorage.getItem('token');
+  const res = await fetch(API_URL, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+    },
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Something went wrong');
+  }
+  return data.tasks; // lano backend use f his controller "liste" donc lzm return thn t3 front..
+}
+
+export async function createTaskRequest(
+  title: string,
+  description: string,
+  projectId: string,
+  columnId: string,
+  priority: string,
+  deadline: string | null,                                                                                                
+  assignedToId: string | null
+): Promise<Task> {
+  const token = localStorage.getItem('token');
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },                                                                                                                                                                                                                         
+    body: JSON.stringify({ title, description, projectId, columnId, priority, deadline, assignedToId }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data.task;
+}
+export async function updateTaskRequest(  taskId: string ,
+  title: string,
+  description: string,
+  columnId: string,
+  priority: string,
+  deadline: string | null,
+  assignedToId: string | null): Promise<Task> {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_URL}/${taskId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify({ title, description, columnId, priority, deadline, assignedToId}),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Something went wrong');
+  }
+  return data.task;
+}
+
+export async function deleteTaskRequest(taskId: string): Promise<void> {  //void psk mksh haja nrj3ouha when we delete🎯
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_URL}/${taskId}`, {
+    method: 'DELETE',
+    headers: {
+      'Authorization': `Bearer ${token}`, 
+    },
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Something went wrong');
+  }
+}

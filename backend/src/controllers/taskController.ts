@@ -1,0 +1,70 @@
+        import { Response } from 'express';
+        import { AuthRequest } from '../middleware/verificationAuth';
+        import { createTask, getTasksByUser, updateTask , deleteTask} from '../services/taskService';
+        import prisma from '../lib/prisma';
+
+        export async function createTaskController(req: AuthRequest, res: Response) {
+          try {
+            const { title, description ,columnId,projectId,priority,deadline,assignedToId} = req.body;
+            const userId = req.userId as string;
+
+              const task = await createTask
+            (title, 
+              description,
+              userId,
+              projectId,
+              columnId ,
+              priority || "MEDIUM",           // valeur par défaut si rien envoyé
+              deadline ? new Date(deadline) : null,
+              assignedToId || null);
+            return res.status(201).json({ task }); //task en signulier psk  creation item par item
+          } catch (err: any) {
+            return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
+          }
+        }
+
+        export async function getTasksController(req: AuthRequest, res: Response) {
+          try {
+            const userId = req.userId as string;
+
+            const tasks = await getTasksByUser(userId);
+            return res.status(200).json({ tasks });// rdj3 taks en pluriel psk cest une liste..Task[]
+          } catch (err: any) {
+            return res.status(err.status || 500).json({ error: err.message || "Something went wrong ops" });
+          }
+        }
+
+        //Écris deleteTask en pseudo-code, dans l'ordre 🎯🎯
+  //Chercher la tâche par taskId (comme findUnique)
+        //Si elle n'existe pas → throw 404
+        //Comparer task.userId avec requestingUserId → si différent, throw 403
+        //Si tout est bon → modfiee réellement 
+
+        export async function updateTaskController(req: AuthRequest, res: Response) {
+          try {
+            const taskId = req.params.id as string;
+            const { title, description, columnId } = req.body;
+            const userId = req.userId as string;
+
+            const updatedTask = await updateTask(taskId, title, description, columnId, userId);
+            return res.status(200).json({ task: updatedTask });
+          } catch (err: any) {
+            return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
+          }
+        }
+        //Écris deleteTask en pseudo-code, dans l'ordre 🎯🎯
+        //Chercher la tâche par taskId (comme findUnique)
+        //Si elle n'existe pas → throw 404
+        //Comparer task.userId avec requestingUserId → si différent, throw 403
+        //Si tout est bon → supprimer réellement (la fonction Prisma pour supprimer s'appelle delete
+        export async function deleteTaskController(req: AuthRequest, res: Response) {
+          try {
+            const taskId = req.params.id as string;
+            const userId = req.userId as string;
+
+            const result = await deleteTask(taskId, userId);
+            return res.status(200).json(result);
+          } catch (err: any) {
+            return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
+          }
+        }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { validateSignup, validateLogin } from '../middlewares/validateAuth.js';
-import { signup, login } from '../controllers/authController.js';
+import { validateSignup, validateLogin } from '../middleware/validateAuth';
+import { signup, login } from '../controllers/authController';
 
 const router = Router();
 
