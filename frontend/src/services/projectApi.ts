@@ -11,7 +11,7 @@ export async function getProjectsRequest(): Promise<Project[]> {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Something went wrong');
   return data.projects;
-}
+} 
 
 export async function createProjectRequest(name: string): Promise<Project> {
   const token = localStorage.getItem('token');
@@ -20,7 +20,7 @@ export async function createProjectRequest(name: string): Promise<Project> {
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
     body: JSON.stringify({ name }),
   });
-  const data = await res.json();
+  const data = await res.json();  
   if (!res.ok) throw new Error(data.error || 'Something went wrong');
   return data.project;
 }

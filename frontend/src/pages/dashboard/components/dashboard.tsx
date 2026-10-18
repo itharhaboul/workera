@@ -4,10 +4,12 @@ import { getMeRequest, getAllUsersRequest } from '../../../services/userApi';
 import { getProjectsRequest, createProjectRequest } from '../../../services/projectApi';
 import { getColumnsRequest, createColumnRequest } from '../../../services/columnApi';
 import { createTaskRequest, getTasksRequest, deleteTaskRequest, updateTaskRequest } from '../../../services/taskApi';
+import { getProjectsMemberRequest, addProjectMemberRequest } from '../../../services/projectMemberApi'; // NOUVEAU
 import type { User } from '../../../type/user';
 import type { Project } from '../../../type/project';
 import type { Column } from '../../../type/column';
 import type { Task } from '../../../type/task';
+import type { ProjectMember } from '../../../type/projectMember'; // NOUVEAU
 import styles from './dashboard.module.css';
 
 export default function Dashboard() {
@@ -17,6 +19,7 @@ export default function Dashboard() {
   const [selectedProject, setSelectedProject] = useState('');
   const [columns, setColumns] = useState<Column[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [members, setMembers] = useState<ProjectMember[]>([]); // NOUVEAU
 
   const [newProjectName, setNewProjectName] = useState('');
   const [newColumnName, setNewColumnName] = useState('');
@@ -27,6 +30,10 @@ export default function Dashboard() {
   const [priority, setPriority] = useState('MEDIUM');
   const [deadline, setDeadline] = useState('');
   const [assignedToId, setAssignedToId] = useState('');
+
+  const [newMemberUserId, setNewMemberUserId] = useState(''); // NOUVEAU
+  const [newMemberRole, setNewMemberRole] = useState('MEMBER'); // NOUVEAU
+  const [memberError, setMemberError] = useState(''); // NOUVEAU
 
   const navigate = useNavigate();
 
@@ -48,12 +55,12 @@ export default function Dashboard() {
     if (!selectedProject) {
       setColumns([]);
       setTasks([]);
+      setMembers([]); // NOUVEAU
       return;
     }
     getColumnsRequest(selectedProject).then(setColumns).catch((err) => console.error(err));
-    getTasksRequest()
-      .then((data) => setTasks(data.filter((t) => t.projectId === selectedProject)))
-      .catch((err) => console.error(err));
+    getTasksRequest(selectedProject).then(setTasks).catch((err) => console.error(err));
+   getProjectsMemberRequest(selectedProject).then(setMembers).catch((err) => console.error(err)); // NOUVEAU
   }, [selectedProject]);
 
   async function handleCreateProject(e: React.FormEvent) {
@@ -77,6 +84,21 @@ export default function Dashboard() {
       setNewColumnName('');
     } catch (err: any) {
       console.error(err.message);
+    }
+  }
+
+  // NOUVEAU
+  async function handleAddMember(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedProject || !newMemberUserId) return;
+    setMemberError('');
+    try {
+      const newMember = await addProjectMemberRequest(selectedProject, newMemberUserId, newMemberRole);
+      setMembers([...members, newMember]);
+      setNewMemberUserId('');
+      setNewMemberRole('MEMBER');
+    } catch (err: any) {
+      setMemberError(err.message);
     }
   }
 
@@ -151,6 +173,31 @@ export default function Dashboard() {
 
         {selectedProject && (
           <>
+            {/* NOUVEAU : section Members */}
+            <h2 className={styles.subtitle}>Members</h2>
+            <ul className={styles.taskList}>
+              {members.map((m) => (
+                <li key={m.id} className={styles.taskItem}>
+                  {users.find((u) => u.id === m.userId)?.username || m.userId} — {m.role}
+                </li>
+              ))}
+            </ul>
+
+            <form onSubmit={handleAddMember} className={styles.form}>
+              <select value={newMemberUserId} onChange={(e) => setNewMemberUserId(e.target.value)} className={styles.input} required>
+                <option value="">-- Choose a user --</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>{u.username}</option>
+                ))}
+              </select>
+              <select value={newMemberRole} onChange={(e) => setNewMemberRole(e.target.value)} className={styles.input}>
+                <option value="MEMBER">MEMBER</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+              <button type="submit" className={styles.button}>Add member</button>
+              {memberError && <p>{memberError}</p>}
+            </form>
+
             <h2 className={styles.subtitle}>Columns</h2>
             <form onSubmit={handleCreateColumn} className={styles.form}>
               <input

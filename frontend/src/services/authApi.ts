@@ -15,7 +15,7 @@ export async function signupRequest(email: string, password: string, username: s
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, username }),
-  });
+  });                                                                                                                                                                       
   return handleResponse(res);
 }
 

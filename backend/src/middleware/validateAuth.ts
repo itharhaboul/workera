@@ -24,4 +24,4 @@ export function validateLogin(req: Request, res: Response, next: NextFunction) {
   }
 
   next();
-}
+}                                                                                              

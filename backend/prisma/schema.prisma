@@ -16,7 +16,13 @@ model User {
   tasks Task[]
     projects  Project[]
 assignedTasks Task[] @relation("AssignedTasks")
+members ProjectMember[]
 }
+
+
+
+
+
 model Task {
   id          String   @id @default(uuid())
   title       String
@@ -38,11 +44,12 @@ model Project {
   id        String   @id @default(uuid())
   name      String
   status    String
-  ownerId   String
+  ownerId   String  
   owner     User     @relation(fields: [ownerId], references: [id])
   columns Column[]
   createdAt DateTime @default(now())
    tasks Task[]
+   members ProjectMember[]
 }
 
 model Column {
@@ -53,4 +60,13 @@ model Column {
 project  Project     @relation(fields: [projectId], references: [id])
     createdAt DateTime @default(now())
     tasks Task[]
+}
+//quel user sur quel prjt sur quel role?
+model ProjectMember {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id])
+  role      String
 }

@@ -2,20 +2,17 @@ import type { Task } from '../type/task';
 
 const API_URL = import.meta.env.VITE_API_URL_TASKS; 
 
-export async function getTasksRequest(): Promise<Task[]> {
-  const token = localStorage.getItem('token');
-  const res = await fetch(API_URL, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-    },
-  });
 
+
+export async function getTasksRequest(projectId: string): Promise<Task[]> {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_URL}?projectId=${projectId}`, {
+    method: 'GET',
+    headers: { 'Authorization': `Bearer ${token}` },
+  });
   const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Something went wrong');
-  }
-  return data.tasks; // lano backend use f his controller "liste" donc lzm return thn t3 front..
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data.tasks;
 }
 
 export async function createTaskRequest(

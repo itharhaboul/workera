@@ -1,6 +1,6 @@
         import { Response } from 'express';
         import { AuthRequest } from '../middleware/verificationAuth';
-        import { createTask, getTasksByUser, updateTask , deleteTask} from '../services/taskService';
+        import { createTask, getTasksByProject, updateTask , deleteTask} from '../services/taskService';
         import prisma from '../lib/prisma';
 
         export async function createTaskController(req: AuthRequest, res: Response) {
@@ -22,15 +22,15 @@
             return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
           }
         }
-
         export async function getTasksController(req: AuthRequest, res: Response) {
           try {
-            const userId = req.userId as string;
-
-            const tasks = await getTasksByUser(userId);
-            return res.status(200).json({ tasks });// rdj3 taks en pluriel psk cest une liste..Task[]
+            const projectId = req.query.projectId as string;
+            const requestingUserId = req.userId as string;
+        
+            const tasks = await getTasksByProject(projectId, requestingUserId);
+            return res.status(200).json({ tasks });
           } catch (err: any) {
-            return res.status(err.status || 500).json({ error: err.message || "Something went wrong ops" });
+            return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
           }
         }
 
@@ -42,7 +42,10 @@
 
         export async function updateTaskController(req: AuthRequest, res: Response) {
           try {
-            const taskId = req.params.id as string;
+      // req.params — les parties variables de l'URL (ex: l'id dans /api/projects/abc-123/members)
+     //req.body — les données que le frontend envoie dans le formulaire (JSON)
+       //req.userId — posé par le middleware, l'id de qui est connecté (extrait du token)
+            const taskId = req.params.id as string; 
             const { title, description, columnId } = req.body;
             const userId = req.userId as string;
 
@@ -67,4 +70,4 @@
           } catch (err: any) {
             return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
           }
-        }
+        }                                                                    

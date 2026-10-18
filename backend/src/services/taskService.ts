@@ -1,4 +1,5 @@
 import prisma from '../lib/prisma';
+import { getMemberRole } from './projectMemberService';
 
 export async function createTask(
   title: string,
@@ -15,6 +16,11 @@ export async function createTask(
   console.log("columnId:", columnId);
   console.log("userId:", userId);
   
+  const role = await getMemberRole(projectId, userId);
+if (!role) {
+  throw { status: 403, message: "You are not a member of this project" };
+}
+
   const newTask = await prisma.task.create({
     data: {
       title,
@@ -31,12 +37,15 @@ export async function createTask(
   return newTask;
 }
 
-export async function getTasksByUser(userId: string) {
-  const tasks = await prisma.task.findMany({
-    where: { userId },
-  });
-
-  return tasks;
+export async function getTasksByProject(projectId: string, requestingUserId: string) {
+  if (!projectId) {
+    throw { status: 400, message: "projectId is required" };
+  }
+  const role = await getMemberRole(projectId, requestingUserId);
+  if (!role) {
+    throw { status: 403, message: "You are not a member of this project" };
+  }
+  return prisma.task.findMany({ where: { projectId } });
 }
 
 export async function updateTask(  taskId: string,title: string,description: string,columnId:string,requestingUserId: string) 
@@ -48,9 +57,15 @@ export async function updateTask(  taskId: string,title: string,description: str
     throw { status: 404, message: "Task not found ops" };
   }
 
-  if (task.userId !== requestingUserId) {// ici on relie le id task avec son owner..
-    throw { status: 403, message: "You don't own this task !!" };
-  }
+  const role = await getMemberRole(task.projectId, requestingUserId);
+if (!role) {
+  throw { status: 403, message: "You are not a member of this project" };
+}
+const isManager = role === "OWNER" || role === "ADMIN";
+const isMine = task.userId === requestingUserId || task.assignedToId === requestingUserId;
+if (!isManager && !isMine) {
+  throw { status: 403, message: "You can't modify this task" };
+}
 
   const updatedTask = await prisma.task.update({ //si deulmnt les 2 prop sont success tu peux faire votre modifction
     where: { id: taskId },
@@ -67,11 +82,16 @@ export async function deleteTask(taskId: string, requestingUserId: string) {
     throw { status: 404, message: "Task not found" };
   }
 
-  if (task.userId !== requestingUserId) {
-    throw { status: 403, message: "You don't own this task" };
+  const role = await getMemberRole(task.projectId, requestingUserId);
+  const isManager = role === "OWNER" || role === "ADMIN";
+  if (!isManager && task.userId !== requestingUserId) {
+    throw { status: 403, message: "You can't delete this task" };
   }
 
   await prisma.task.delete({ where: { id: taskId } });//hna mksh data  twli 🎯
 
   return { message: "Task deleted successfully yayy" };
 }
+
+
+
