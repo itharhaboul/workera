@@ -4,12 +4,12 @@ import { getMeRequest, getAllUsersRequest } from '../../../services/userApi';
 import { getProjectsRequest, createProjectRequest } from '../../../services/projectApi';
 import { getColumnsRequest, createColumnRequest } from '../../../services/columnApi';
 import { createTaskRequest, getTasksRequest, deleteTaskRequest, updateTaskRequest } from '../../../services/taskApi';
-import { getProjectsMemberRequest, addProjectMemberRequest } from '../../../services/projectMemberApi'; // NOUVEAU
+import { getProjectsMemberRequest, addProjectMemberRequest, updateProjectMemberRoleRequest } from '../../../services/projectMemberApi';
 import type { User } from '../../../type/user';
 import type { Project } from '../../../type/project';
 import type { Column } from '../../../type/column';
 import type { Task } from '../../../type/task';
-import type { ProjectMember } from '../../../type/projectMember'; // NOUVEAU
+import type { ProjectMember } from '../../../type/projectMember';
 import styles from './dashboard.module.css';
 
 export default function Dashboard() {
@@ -19,7 +19,7 @@ export default function Dashboard() {
   const [selectedProject, setSelectedProject] = useState('');
   const [columns, setColumns] = useState<Column[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [members, setMembers] = useState<ProjectMember[]>([]); // NOUVEAU
+  const [members, setMembers] = useState<ProjectMember[]>([]);
 
   const [newProjectName, setNewProjectName] = useState('');
   const [newColumnName, setNewColumnName] = useState('');
@@ -31,9 +31,18 @@ export default function Dashboard() {
   const [deadline, setDeadline] = useState('');
   const [assignedToId, setAssignedToId] = useState('');
 
-  const [newMemberUserId, setNewMemberUserId] = useState(''); // NOUVEAU
-  const [newMemberRole, setNewMemberRole] = useState('MEMBER'); // NOUVEAU
-  const [memberError, setMemberError] = useState(''); // NOUVEAU
+  const [newMemberUserId, setNewMemberUserId] = useState('');
+  const [newMemberRole, setNewMemberRole] = useState('MEMBER');
+  const [memberError, setMemberError] = useState('');
+
+  // NOUVEAU : modification complète d'une tâche
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null); // quelle tâche est en cours de modification
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editPriority, setEditPriority] = useState('MEDIUM');
+  const [editDeadline, setEditDeadline] = useState('');
+  const [editAssignedToId, setEditAssignedToId] = useState('');
+  const [taskError, setTaskError] = useState(''); // NOUVEAU : message d'erreur des tâches (403, 400...)
 
   const navigate = useNavigate();
 
@@ -55,12 +64,14 @@ export default function Dashboard() {
     if (!selectedProject) {
       setColumns([]);
       setTasks([]);
-      setMembers([]); // NOUVEAU
+      setMembers([]);
       return;
     }
+    setEditingTaskId(null); // NOUVEAU : on ferme le formulaire si on change de projet
+    setTaskError('');       // NOUVEAU : on efface l'ancien message
     getColumnsRequest(selectedProject).then(setColumns).catch((err) => console.error(err));
     getTasksRequest(selectedProject).then(setTasks).catch((err) => console.error(err));
-   getProjectsMemberRequest(selectedProject).then(setMembers).catch((err) => console.error(err)); // NOUVEAU
+    getProjectsMemberRequest(selectedProject).then(setMembers).catch((err) => console.error(err));
   }, [selectedProject]);
 
   async function handleCreateProject(e: React.FormEvent) {
@@ -87,7 +98,6 @@ export default function Dashboard() {
     }
   }
 
-  // NOUVEAU
   async function handleAddMember(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedProject || !newMemberUserId) return;
@@ -105,6 +115,7 @@ export default function Dashboard() {
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedProject || !columnId) return;
+    setTaskError(''); // NOUVEAU
     try {
       const newTask = await createTaskRequest(
         title, description, selectedProject, columnId, priority, deadline || null, assignedToId || null
@@ -115,27 +126,71 @@ export default function Dashboard() {
       setDeadline('');
       setAssignedToId('');
     } catch (err: any) {
-      console.error(err.message);
+      setTaskError(err.message); // NOUVEAU : on affiche l'erreur au lieu de console.error
     }
   }
 
   async function handleDeleteTask(taskId: string) {
+    setTaskError(''); // NOUVEAU
     try {
       await deleteTaskRequest(taskId);
       setTasks(tasks.filter((task) => task.id !== taskId));
     } catch (err: any) {
-      console.error(err.message);
+      setTaskError(err.message); // NOUVEAU : ex. "You can't delete this task"
     }
   }
 
   async function handleMoveTask(task: Task, newColumnId: string) {
+    setTaskError(''); // NOUVEAU
     try {
       const updated = await updateTaskRequest(
         task.id, task.title, task.description, newColumnId, task.priority, task.deadline, task.assignedToId
       );
       setTasks(tasks.map((t) => (t.id === updated.id ? updated : t)));
     } catch (err: any) {
-      console.error(err.message);
+      setTaskError(err.message); // NOUVEAU : ex. "You can't modify this task"
+    }
+  }
+
+  // NOUVEAU : ouvrir le formulaire de modification, pré-rempli avec les valeurs actuelles
+  function handleStartEdit(task: Task) {
+    setEditingTaskId(task.id);
+    setEditTitle(task.title);
+    setEditDescription(task.description);
+    setEditPriority(task.priority);
+    setEditDeadline(task.deadline ? task.deadline.slice(0, 10) : ''); // "2026-11-20T00:00:00.000Z" -> "2026-11-20"
+    setEditAssignedToId(task.assignedToId || '');
+    setTaskError('');
+  }
+
+  // NOUVEAU
+  function handleCancelEdit() {
+    setEditingTaskId(null);
+  }
+
+  // NOUVEAU : sauvegarder la modification complète
+  async function handleSaveEdit(e: React.FormEvent, task: Task) {
+    e.preventDefault();
+    setTaskError('');
+    try {
+      const updated = await updateTaskRequest(
+        task.id, editTitle, editDescription, task.columnId, editPriority, editDeadline || null, editAssignedToId || null
+      );
+      setTasks(tasks.map((t) => (t.id === updated.id ? updated : t)));
+      setEditingTaskId(null);
+    } catch (err: any) {
+      setTaskError(err.message);
+    }
+  }
+
+  // changer le role d'un membre
+  async function handleChangeRole(targetUserId: string, role: string) {
+    setMemberError('');
+    try {
+      const updated = await updateProjectMemberRoleRequest(selectedProject, targetUserId, role);
+      setMembers(members.map((m) => (m.id === updated.id ? updated : m)));
+    } catch (err: any) {
+      setMemberError(err.message);
     }
   }
 
@@ -145,6 +200,7 @@ export default function Dashboard() {
   }
 
   if (!user) return <p>Loading...</p>;
+  const isOwner = projects.find((p) => p.id === selectedProject)?.ownerId === user.id;
 
   return (
     <div className={styles.page}>
@@ -173,12 +229,19 @@ export default function Dashboard() {
 
         {selectedProject && (
           <>
-            {/* NOUVEAU : section Members */}
             <h2 className={styles.subtitle}>Members</h2>
             <ul className={styles.taskList}>
               {members.map((m) => (
                 <li key={m.id} className={styles.taskItem}>
-                  {users.find((u) => u.id === m.userId)?.username || m.userId} — {m.role}
+                  <span>{users.find((u) => u.id === m.userId)?.username || m.userId}</span>
+                  {isOwner && m.role !== 'OWNER' ? (
+                    <select value={m.role} onChange={(e) => handleChangeRole(m.userId, e.target.value)}>
+                      <option value="MEMBER">MEMBER</option>
+                      <option value="ADMIN">ADMIN</option>
+                    </select>
+                  ) : (
+                    <span>{m.role}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -210,23 +273,52 @@ export default function Dashboard() {
               <button type="submit" className={styles.button}>Create Column</button>
             </form>
 
+            {/* NOUVEAU : message d'erreur des tâches (403, 400...) */}
+            {taskError && <p>{taskError}</p>}
+
             <ul className={styles.taskList}>
-              {tasks.map((task) => (
-                <li key={task.id} className={styles.taskItem}>
-                  <span>
-                    <strong>{task.title}</strong> — {task.description} ({task.priority})
-                    {task.assignedToId && (
-                      <> — Assigned to: {users.find((u) => u.id === task.assignedToId)?.username}</>
-                    )}
-                  </span>
-                  <select value={task.columnId} onChange={(e) => handleMoveTask(task, e.target.value)}>
-                    {columns.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                  <button onClick={() => handleDeleteTask(task.id)}>Delete</button>
+              {tasks.map((task) =>
+                editingTaskId === task.id ? (
+                  // NOUVEAU : formulaire de modification (une seule tâche à la fois)
+                  <li key={task.id} className={`${styles.taskItem} ${styles.taskItemEditing}`}>
+                  <form onSubmit={(e) => handleSaveEdit(e, task)} className={`${styles.form} ${styles.editForm}`}>
+                    <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={styles.input} required />
+                    <input value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className={styles.input} required />
+                    <select value={editPriority} onChange={(e) => setEditPriority(e.target.value)} className={styles.input}>
+                      <option value="LOW">LOW</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="HIGH">HIGH</option>
+                    </select>
+                    <select value={editAssignedToId} onChange={(e) => setEditAssignedToId(e.target.value)} className={styles.input}>
+                      <option value="">-- Assign to (optional) --</option>
+                      {users.map((u) => (
+                        <option key={u.id} value={u.id}>{u.username}</option>
+                      ))}
+                    </select>
+                    <input type="date" value={editDeadline} onChange={(e) => setEditDeadline(e.target.value)} className={styles.input} />
+                    <button type="submit" className={styles.button}>Save</button>
+                    <button type="button" onClick={handleCancelEdit} className={styles.cancelButton}>Cancel</button>
+                  </form>
                 </li>
-              ))}
+                ) : (
+                  <li key={task.id} className={styles.taskItem}>
+                    <span>
+                      <strong>{task.title}</strong> — {task.description} ({task.priority})
+                      {task.deadline && <> — Deadline: {task.deadline.slice(0, 10)}</>}
+                      {task.assignedToId && (
+                        <> — Assigned to: {users.find((u) => u.id === task.assignedToId)?.username}</>
+                      )}
+                    </span>
+                    <select value={task.columnId} onChange={(e) => handleMoveTask(task, e.target.value)}>
+                      {columns.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                    <button onClick={() => handleStartEdit(task)}>Edit</button>
+                    <button onClick={() => handleDeleteTask(task.id)}>Delete</button>
+                  </li>
+                )
+              )}
             </ul>
 
             <h2 className={styles.subtitle}>Create Task</h2>

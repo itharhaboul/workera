@@ -11,10 +11,7 @@ export async function createTask(
   deadline: Date | null,
   assignedToId: string | null
 ) {
-  console.log("=== VALEURS REÇUES PAR LE SERVICE ===");
-  console.log("projectId:", projectId);
-  console.log("columnId:", columnId);
-  console.log("userId:", userId);
+
   
   const role = await getMemberRole(projectId, userId);
 if (!role) {
@@ -48,7 +45,10 @@ export async function getTasksByProject(projectId: string, requestingUserId: str
   return prisma.task.findMany({ where: { projectId } });
 }
 
-export async function updateTask(  taskId: string,title: string,description: string,columnId:string,requestingUserId: string) 
+export async function updateTask(  taskId: string,title: string,description: string,columnId:string,requestingUserId: string,  
+priority: string,               // NOUVEAU
+deadline: Date | null,          // NOUVEAU
+assignedToId: string | null) // NOUVEAU 
 
 {
   const task = await prisma.task.findUnique({ where: { id: taskId } });//on trouve si id de task yas dans bdd
@@ -66,10 +66,22 @@ const isMine = task.userId === requestingUserId || task.assignedToId === request
 if (!isManager && !isMine) {
   throw { status: 403, message: "You can't modify this task" };
 }
+// NOUVEAU : la priorité doit être valide
+if (priority !== "LOW" && priority !== "MEDIUM" && priority !== "HIGH") {
+  throw { status: 400, message: "Priority must be LOW, MEDIUM or HIGH" };
+}
+
+// NOUVEAU : la personne assignée doit être membre du projet
+if (assignedToId) {
+  const assignedRole = await getMemberRole(task.projectId, assignedToId);
+  if (!assignedRole) {
+    throw { status: 400, message: "Assigned user is not a member of this project" };
+  }
+}
 
   const updatedTask = await prisma.task.update({ //si deulmnt les 2 prop sont success tu peux faire votre modifction
     where: { id: taskId },
-    data: { title, description, columnId },//hna kyn data twli 🎯
+    data: { title, description, columnId, priority, deadline, assignedToId },//hna kyn data twli 🎯
   });
 
   return updatedTask;
@@ -83,6 +95,9 @@ export async function deleteTask(taskId: string, requestingUserId: string) {
   }
 
   const role = await getMemberRole(task.projectId, requestingUserId);
+  if (!role) {
+    throw { status: 403, message: "You are not a member of this project,you can't delete this task" };
+  }
   const isManager = role === "OWNER" || role === "ADMIN";
   if (!isManager && task.userId !== requestingUserId) {
     throw { status: 403, message: "You can't delete this task" };

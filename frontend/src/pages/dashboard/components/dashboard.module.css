@@ -1,5 +1,5 @@
 /* dashboard.module.css
-   Mêmes noms de classes que dans Dashboard.tsx : aucun changement de JSX nécessaire. */
+   Mêmes noms de classes que dans Dashboard.tsx. */
 
    .page {
     --ink: #1b2a41;
@@ -85,16 +85,17 @@
     background: var(--tint);
   }
   
-  .taskItem span {
+  .taskItem > span {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
   }
   
-  /* Le select et le bouton Delete n'ont pas de className dans le JSX :
-     on les atteint par leur position dans .taskItem. */
-  .taskItem select,
-  .taskItem button {
+  /* CORRIGÉ : ">" = enfant direct du <li>.
+     Le select de colonne et les boutons Edit/Delete sont stylés,
+     mais pas les select et boutons qui sont DANS le formulaire de modification. */
+  .taskItem > select,
+  .taskItem > button {
     padding: 0.3rem 0.5rem;
     font: inherit;
     font-size: 0.85rem;
@@ -105,12 +106,12 @@
     cursor: pointer;
   }
   
-  .taskItem button {
+  .taskItem > button {
     color: var(--danger);
     border-color: var(--danger);
   }
   
-  .taskItem button:hover {
+  .taskItem > button:hover {
     background: #fdecea;
   }
   
@@ -119,6 +120,11 @@
     flex-direction: column;
     gap: 0.5rem;
     margin-top: 0.75rem;
+  }
+  
+  /* NOUVEAU : le formulaire de modification prend toute la largeur de la ligne. */
+  .editForm {
+    width: 100%;
   }
   
   /* Le message d'erreur des membres (<p> sans className dans le JSX). */
@@ -176,9 +182,25 @@
     transform: translateY(1px);
   }
   
+  /* NOUVEAU : bouton secondaire (Cancel) */
+  .cancelButton {
+    padding: 0.6rem 0.9rem;
+    font: inherit;
+    color: var(--muted);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  
+  .cancelButton:hover {
+    background: var(--tint);
+  }
+  
   .button:focus-visible,
-  .taskItem select:focus-visible,
-  .taskItem button:focus-visible {
+  .cancelButton:focus-visible,
+  .taskItem > select:focus-visible,
+  .taskItem > button:focus-visible {
     outline: 3px solid rgba(15, 118, 110, 0.45);
     outline-offset: 2px;
   }

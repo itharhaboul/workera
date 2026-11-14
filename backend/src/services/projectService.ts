@@ -5,7 +5,7 @@ export async function getProjectsByUser(userId: string) {
       OR: [    //جيبلي المشاريع اللي أنا المالكة تاعها، أو المشاريع اللي أنا عضو فيها.
                          //  النتيجة: تشوفي Project A وProject B في الـ Dashboard
         { ownerId: userId },
-        { projectMembers: { some: { userId } } },
+        { members: { some: { userId } } },
       ],
     },
   });

@@ -46,10 +46,14 @@
      //req.body — les données que le frontend envoie dans le formulaire (JSON)
        //req.userId — posé par le middleware, l'id de qui est connecté (extrait du token)
             const taskId = req.params.id as string; 
-            const { title, description, columnId } = req.body;
+            const { title, description, columnId,priority, deadline, assignedToId} = req.body;
             const userId = req.userId as string;
 
-            const updatedTask = await updateTask(taskId, title, description, columnId, userId);
+            const updatedTask = await updateTask(taskId, title, description, columnId,
+              userId,                                // 5ᵉ : requestingUserId (comme dans ton service)
+              priority,                              // NOUVEAU
+              deadline ? new Date(deadline) : null,  // NOUVEAU : texte → vraie date, ou null
+              assignedToId || null  );                 // NOUVEAU : "" devient null);
             return res.status(200).json({ task: updatedTask });
           } catch (err: any) {
             return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });

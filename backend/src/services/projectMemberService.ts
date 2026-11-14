@@ -45,3 +45,40 @@ export async function addMember(
     });
     return member ? member.role : null;
   }
+
+
+  export async function updateMemberRole(
+    projectId: string,
+    requestingUserId: string,
+    targetUserId: string,
+    role: string
+  ) {
+    if (role !== "ADMIN" && role !== "MEMBER") {
+      throw { status: 400, message: "Role must be ADMIN or MEMBER" };
+    }
+  
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
+    if (!project) {
+      throw { status: 404, message: "Project not found" };
+    }
+  
+    if (project.ownerId !== requestingUserId) {
+      throw { status: 403, message: "Only the owner can change roles" };
+    }
+  
+    if (targetUserId === project.ownerId) {
+      throw { status: 400, message: "The owner's role cannot be changed" };
+    }
+  
+    const member = await prisma.projectMember.findFirst({
+      where: { projectId, userId: targetUserId },
+    });
+    if (!member) {
+      throw { status: 404, message: "This user is not a member of the project" };
+    }
+  
+    return prisma.projectMember.update({
+      where: { id: member.id },
+      data: { role },
+    });
+  }

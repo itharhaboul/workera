@@ -10,7 +10,7 @@ export async function getProjectsMemberRequest(projectId :string): Promise<Proje
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Something went wrong');
-  return data.members;
+  return data.members;                                   
 } 
 
 export async function addProjectMemberRequest(projectId: string,newUserId:string,role:string): Promise<ProjectMember> {
@@ -21,6 +21,23 @@ export async function addProjectMemberRequest(projectId: string,newUserId:string
     body: JSON.stringify({newUserId,role }),
   });
   const data = await res.json();  
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data.member;
+}
+
+
+export async function updateProjectMemberRoleRequest(
+  projectId: string,
+  userId: string,
+  role: string
+): Promise<ProjectMember> {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_URL}/${projectId}/members/${userId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ role }),
+  });
+  const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Something went wrong');
   return data.member;
 }
