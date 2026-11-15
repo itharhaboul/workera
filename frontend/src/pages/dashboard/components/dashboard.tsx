@@ -52,6 +52,7 @@ export default function Dashboard() {
       navigate('/login');
       return;
     }
+
     getMeRequest().then(setUser).catch(() => {
       localStorage.removeItem('token');
       navigate('/login');
@@ -73,6 +74,7 @@ export default function Dashboard() {
     getTasksRequest(selectedProject).then(setTasks).catch((err) => console.error(err));
     getProjectsMemberRequest(selectedProject).then(setMembers).catch((err) => console.error(err));
   }, [selectedProject]);
+
 
   async function handleCreateProject(e: React.FormEvent) {
     e.preventDefault();
@@ -148,7 +150,7 @@ export default function Dashboard() {
       );
       setTasks(tasks.map((t) => (t.id === updated.id ? updated : t)));
     } catch (err: any) {
-      setTaskError(err.message); // NOUVEAU : ex. "You can't modify this task"
+      setTaskError(err.message); //: Afficher un message quand c’est refusé (YOU CAN MDOFIY TASK)
     }
   }
 
@@ -201,6 +203,16 @@ export default function Dashboard() {
 
   if (!user) return <p>Loading...</p>;
   const isOwner = projects.find((p) => p.id === selectedProject)?.ownerId === user.id;
+
+//But : ne pas montrer un menu qu’on n’a pas le droit d’utiliser. C’est du confort, pas de la sécurité.
+  const myRole = isOwner ? 'OWNER' : members.find((m) => m.userId === user.id)?.role;
+  const isManager = myRole === 'OWNER' || myRole === 'ADMIN';
+
+  //est-ce que l’utilisateur connecté a le droit de déplacer (ou modifier) cette tâche ?
+  //  » Elle renvoie true (oui) ou false (non).
+  function canMoveTask(task: Task) {
+    return isManager || task.userId === user.id || task.assignedToId === user.id;
+  }
 
   return (
     <div className={styles.page}>
@@ -281,25 +293,25 @@ export default function Dashboard() {
                 editingTaskId === task.id ? (
                   // NOUVEAU : formulaire de modification (une seule tâche à la fois)
                   <li key={task.id} className={`${styles.taskItem} ${styles.taskItemEditing}`}>
-                  <form onSubmit={(e) => handleSaveEdit(e, task)} className={`${styles.form} ${styles.editForm}`}>
-                    <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={styles.input} required />
-                    <input value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className={styles.input} required />
-                    <select value={editPriority} onChange={(e) => setEditPriority(e.target.value)} className={styles.input}>
-                      <option value="LOW">LOW</option>
-                      <option value="MEDIUM">MEDIUM</option>
-                      <option value="HIGH">HIGH</option>
-                    </select>
-                    <select value={editAssignedToId} onChange={(e) => setEditAssignedToId(e.target.value)} className={styles.input}>
-                      <option value="">-- Assign to (optional) --</option>
-                      {users.map((u) => (
-                        <option key={u.id} value={u.id}>{u.username}</option>
-                      ))}
-                    </select>
-                    <input type="date" value={editDeadline} onChange={(e) => setEditDeadline(e.target.value)} className={styles.input} />
-                    <button type="submit" className={styles.button}>Save</button>
-                    <button type="button" onClick={handleCancelEdit} className={styles.cancelButton}>Cancel</button>
-                  </form>
-                </li>
+                    <form onSubmit={(e) => handleSaveEdit(e, task)} className={`${styles.form} ${styles.editForm}`}>
+                      <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={styles.input} required />
+                      <input value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className={styles.input} required />
+                      <select value={editPriority} onChange={(e) => setEditPriority(e.target.value)} className={styles.input}>
+                        <option value="LOW">LOW</option>
+                        <option value="MEDIUM">MEDIUM</option>
+                        <option value="HIGH">HIGH</option>
+                      </select>
+                      <select value={editAssignedToId} onChange={(e) => setEditAssignedToId(e.target.value)} className={styles.input}>
+                        <option value="">-- Assign to (optional) --</option>
+                        {users.map((u) => (
+                          <option key={u.id} value={u.id}>{u.username}</option>
+                        ))}
+                      </select>
+                      <input type="date" value={editDeadline} onChange={(e) => setEditDeadline(e.target.value)} className={styles.input} />
+                      <button type="submit" className={styles.button}>Save</button>
+                      <button type="button" onClick={handleCancelEdit} className={styles.cancelButton}>Cancel</button>
+                    </form>
+                  </li>
                 ) : (
                   <li key={task.id} className={styles.taskItem}>
                     <span>
@@ -309,12 +321,17 @@ export default function Dashboard() {
                         <> — Assigned to: {users.find((u) => u.id === task.assignedToId)?.username}</>
                       )}
                     </span>
-                    <select value={task.columnId} onChange={(e) => handleMoveTask(task, e.target.value)}>
-                      {columns.map((c) => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </select>
-                    <button onClick={() => handleStartEdit(task)}>Edit</button>
+                    {canMoveTask(task) ? (
+                      <select value={task.columnId} onChange={(e) => handleMoveTask(task, e.target.value)}>
+                        {columns.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      // NOUVEAU : pas le droit de déplacer -> juste le nom de la colonne
+                      <em>{columns.find((c) => c.id === task.columnId)?.name}</em>
+                    )}
+                    {canMoveTask(task) && <button onClick={() => handleStartEdit(task)}>Edit</button>}
                     <button onClick={() => handleDeleteTask(task.id)}>Delete</button>
                   </li>
                 )
@@ -351,3 +368,4 @@ export default function Dashboard() {
     </div>
   );
 }
+
