@@ -61,10 +61,11 @@ assignedToId: string | null) // NOUVEAU
 if (!role) {
   throw { status: 403, message: "You are not a member of this project" };
 }
+//But : vérifier qu’un MEMBER ne déplace que ses tâches.
 const isManager = role === "OWNER" || role === "ADMIN";
 const isMine = task.userId === requestingUserId || task.assignedToId === requestingUserId;
 if (!isManager && !isMine) {
-  throw { status: 403, message: "You can't modify this task" };
+  throw { status: 403, message: "You can't modify this task" }; //403!!
 }
 // NOUVEAU : la priorité doit être valide
 if (priority !== "LOW" && priority !== "MEDIUM" && priority !== "HIGH") {
