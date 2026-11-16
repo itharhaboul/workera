@@ -2,22 +2,44 @@ import prisma from '../lib/prisma';
 export async function addMember(
     projectId: string,
     requestingUserId: string,   // qui FAIT la demande (doit être le owner)
-    newUserId: string,          // qui ON AJOUTE comme membre
+    email: string,          
     role: string                // "OWNER" / "ADMIN" / "MEMBER"
   ) {
     const project = await prisma.project.findUnique({ where: { id: projectId } });
   
     if (!project) {
-      throw { status: 404, message: "Projectmembere not found" };
+      throw { status: 404, message: "Project not found" };
     }
-  
+  //SEUL OWNER CAN ADD MEMBERS
     if (project.ownerId !== requestingUserId) {
       throw { status: 403, message: "Only the owner can add members" };
     }
-  
+    //  (on ne peut pas créer un 2e OWNER) =>data invalid 400
+    if (role !== "ADMIN" && role !== "MEMBER") {
+      throw { status: 400, message: "Role must be ADMIN or MEMBER" };
+    }
+    if (!email || !email.trim()) {
+      throw { status: 400, message: "Email is required" };
+    }
+    //  on cherche le compte par email 
+  const userToAdd = await prisma.user.findUnique({ where: { email: email.trim() } });
+  if (!userToAdd) {
+    throw { status: 404, message: "No account found with this email" };
+  }
+    //  le user exist deja dans un autre role
+    if (userToAdd.id === project.ownerId) {
+      throw { status: 409, message: "This user is already a member of the project" };
+    }
+    const existingMember = await prisma.projectMember.findFirst({
+      where: { projectId, userId: userToAdd.id },
+    });
+    if (existingMember) {
+      throw { status: 409, message: "This user is already a member of the project" };
+    }
+//cree le new member 201
     const newMember = await prisma.projectMember.create({
       data: {
-        userId: newUserId,
+        userId: userToAdd.id,
         projectId,
         role,
       },
