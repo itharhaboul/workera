@@ -31,7 +31,7 @@ export default function Dashboard() {
   const [deadline, setDeadline] = useState('');
   const [assignedToId, setAssignedToId] = useState('');
 
-  const [newMemberUserId, setNewMemberUserId] = useState('');
+  const [newMemberEmail, setNewMemberEmail] = useState('');
   const [newMemberRole, setNewMemberRole] = useState('MEMBER');
   const [memberError, setMemberError] = useState('');
 
@@ -102,12 +102,12 @@ export default function Dashboard() {
 
   async function handleAddMember(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedProject || !newMemberUserId) return;
+    if (!selectedProject || !newMemberEmail) return;
     setMemberError('');
     try {
-      const newMember = await addProjectMemberRequest(selectedProject, newMemberUserId, newMemberRole);
+      const newMember = await addProjectMemberRequest(selectedProject, newMemberEmail, newMemberRole);
       setMembers([...members, newMember]);
-      setNewMemberUserId('');
+      setNewMemberEmail('');
       setNewMemberRole('MEMBER');
     } catch (err: any) {
       setMemberError(err.message);
@@ -200,15 +200,15 @@ export default function Dashboard() {
     localStorage.removeItem('token');
     navigate('/login');
   }
-
   if (!user) return <p>Loading...</p>;
   const isOwner = projects.find((p) => p.id === selectedProject)?.ownerId === user.id;
-
 //But : ne pas montrer un menu qu’on n’a pas le droit d’utiliser. C’est du confort, pas de la sécurité.
   const myRole = isOwner ? 'OWNER' : members.find((m) => m.userId === user.id)?.role;
   const isManager = myRole === 'OWNER' || myRole === 'ADMIN';
 
-  //est-ce que l’utilisateur connecté a le droit de déplacer (ou modifier) cette tâche ?
+ 
+
+ //est-ce que l’utilisateur connecté a le droit de déplacer (ou modifier) cette tâche ?
   //  » Elle renvoie true (oui) ou false (non).
   function canMoveTask(task: Task) {
     return isManager || task.userId === user.id || task.assignedToId === user.id;
@@ -259,12 +259,14 @@ export default function Dashboard() {
             </ul>
 
             <form onSubmit={handleAddMember} className={styles.form}>
-              <select value={newMemberUserId} onChange={(e) => setNewMemberUserId(e.target.value)} className={styles.input} required>
-                <option value="">-- Choose a user --</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>{u.username}</option>
-                ))}
-              </select>
+            <input
+    type="email"
+    placeholder="Member's email"
+    value={newMemberEmail}
+    onChange={(e) => setNewMemberEmail(e.target.value)}
+    className={styles.input}
+    required
+  />
               <select value={newMemberRole} onChange={(e) => setNewMemberRole(e.target.value)} className={styles.input}>
                 <option value="MEMBER">MEMBER</option>
                 <option value="ADMIN">ADMIN</option>
