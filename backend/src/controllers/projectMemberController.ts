@@ -5,10 +5,10 @@ import {addMember, getMembersByProject, updateMemberRole } from '../services/pro
 export async function addMemberController(req: AuthRequest, res: Response) {
     try {
       const projectId = req.params.id;//nqrw id men url
-      const { newUserId, role } = req.body;//nqrwwhoum men frontned ki yb3thoum
+      const { email, role } = req.body;//nqrwwhoum men frontned ki yb3thouml serviceProjectMember
       const requestingUserId = req.userId as string;                          
   
-      const member = await addMember(projectId, requestingUserId, newUserId, role);
+      const member = await addMember(projectId, requestingUserId, email, role);
       return res.status(201).json({ member });
     } catch (err: any) {
       return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
