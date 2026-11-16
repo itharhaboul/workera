@@ -69,4 +69,5 @@ model ProjectMember {
   projectId String
   project   Project  @relation(fields: [projectId], references: [id])
   role      String
+  @@unique([userId, projectId])   // interdit le doublemnt de role.
 }
