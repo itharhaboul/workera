@@ -4,12 +4,13 @@ import { getMeRequest, getAllUsersRequest } from '../../../services/userApi';
 import { getProjectsRequest, createProjectRequest } from '../../../services/projectApi';
 import { getColumnsRequest, createColumnRequest } from '../../../services/columnApi';
 import { createTaskRequest, getTasksRequest, deleteTaskRequest, updateTaskRequest } from '../../../services/taskApi';
-import { getProjectsMemberRequest, addProjectMemberRequest, updateProjectMemberRoleRequest } from '../../../services/projectMemberApi';
+import { getProjectsMemberRequest,updateProjectMemberRoleRequest } from '../../../services/projectMemberApi';
 import type { User } from '../../../type/user';
 import type { Project } from '../../../type/project';
 import type { Column } from '../../../type/column';
 import type { Task } from '../../../type/task';
 import type { ProjectMember } from '../../../type/projectMember';
+import TaskComments from './TaskComments'; // NOUVEAU
 import styles from './dashboard.module.css';
 
 export default function Dashboard() {
@@ -31,7 +32,7 @@ export default function Dashboard() {
   const [deadline, setDeadline] = useState('');
   const [assignedToId, setAssignedToId] = useState('');
 
-  const [newMemberEmail, setNewMemberEmail] = useState('');
+  const [newMemberEmail, setNewMemberEmail] = useState(''); // NOUVEAU : email au lieu de l'id
   const [newMemberRole, setNewMemberRole] = useState('MEMBER');
   const [memberError, setMemberError] = useState('');
 
@@ -52,7 +53,6 @@ export default function Dashboard() {
       navigate('/login');
       return;
     }
-
     getMeRequest().then(setUser).catch(() => {
       localStorage.removeItem('token');
       navigate('/login');
@@ -74,7 +74,6 @@ export default function Dashboard() {
     getTasksRequest(selectedProject).then(setTasks).catch((err) => console.error(err));
     getProjectsMemberRequest(selectedProject).then(setMembers).catch((err) => console.error(err));
   }, [selectedProject]);
-
 
   async function handleCreateProject(e: React.FormEvent) {
     e.preventDefault();
@@ -105,7 +104,7 @@ export default function Dashboard() {
     if (!selectedProject || !newMemberEmail) return;
     setMemberError('');
     try {
-      const newMember = await addProjectMemberRequest(selectedProject, newMemberEmail, newMemberRole);
+      const newMember = await addProjectMemberRequest(selectedProject, newMemberEmail, newMemberRole); // NOUVEAU
       setMembers([...members, newMember]);
       setNewMemberEmail('');
       setNewMemberRole('MEMBER');
@@ -150,7 +149,7 @@ export default function Dashboard() {
       );
       setTasks(tasks.map((t) => (t.id === updated.id ? updated : t)));
     } catch (err: any) {
-      setTaskError(err.message); //: Afficher un message quand c’est refusé (YOU CAN MDOFIY TASK)
+      setTaskError(err.message); // NOUVEAU : ex. "You can't modify this task"
     }
   }
 
@@ -200,16 +199,15 @@ export default function Dashboard() {
     localStorage.removeItem('token');
     navigate('/login');
   }
+
   if (!user) return <p>Loading...</p>;
   const isOwner = projects.find((p) => p.id === selectedProject)?.ownerId === user.id;
-//But : ne pas montrer un menu qu’on n’a pas le droit d’utiliser. C’est du confort, pas de la sécurité.
+
+  // NOUVEAU : mon rôle dans le projet sélectionné (isOwner d'abord, car les anciens projets n'ont pas de ligne OWNER)
   const myRole = isOwner ? 'OWNER' : members.find((m) => m.userId === user.id)?.role;
   const isManager = myRole === 'OWNER' || myRole === 'ADMIN';
 
- 
-
- //est-ce que l’utilisateur connecté a le droit de déplacer (ou modifier) cette tâche ?
-  //  » Elle renvoie true (oui) ou false (non).
+  // NOUVEAU : même règle que updateTask dans le backend
   function canMoveTask(task: Task) {
     return isManager || task.userId === user.id || task.assignedToId === user.id;
   }
@@ -259,14 +257,15 @@ export default function Dashboard() {
             </ul>
 
             <form onSubmit={handleAddMember} className={styles.form}>
-            <input
-    type="email"
-    placeholder="Member's email"
-    value={newMemberEmail}
-    onChange={(e) => setNewMemberEmail(e.target.value)}
-    className={styles.input}
-    required
-  />
+              {/* NOUVEAU : champ email à la place du select de tous les utilisateurs */}
+              <input
+                type="email"
+                placeholder="Member's email"
+                value={newMemberEmail}
+                onChange={(e) => setNewMemberEmail(e.target.value)}
+                className={styles.input}
+                required
+              />
               <select value={newMemberRole} onChange={(e) => setNewMemberRole(e.target.value)} className={styles.input}>
                 <option value="MEMBER">MEMBER</option>
                 <option value="ADMIN">ADMIN</option>
@@ -335,6 +334,8 @@ export default function Dashboard() {
                     )}
                     {canMoveTask(task) && <button onClick={() => handleStartEdit(task)}>Edit</button>}
                     <button onClick={() => handleDeleteTask(task.id)}>Delete</button>
+                    {/* NOUVEAU : commentaires sous la tâche */}
+                    <TaskComments taskId={task.id} currentUserId={user.id} isManager={isManager} />
                   </li>
                 )
               )}
@@ -370,4 +371,3 @@ export default function Dashboard() {
     </div>
   );
 }
-

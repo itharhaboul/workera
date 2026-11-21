@@ -17,6 +17,7 @@ model User {
     projects  Project[]
 assignedTasks Task[] @relation("AssignedTasks")
 members ProjectMember[]
+comments Comment[]
 }
 
 
@@ -38,6 +39,7 @@ model Task {
   deadline DateTime?
   assignedToId String?
 assignedTo   User?    @relation("AssignedTasks", fields: [assignedToId], references: [id])
+comments Comment[]
 }
 
 model Project {
@@ -70,4 +72,15 @@ model ProjectMember {
   project   Project  @relation(fields: [projectId], references: [id])
   role      String
   @@unique([userId, projectId])   // interdit le doublemnt de role.
+}
+
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)  //: quand on supprime une tâche, ses commentaires sont supprimés automatiquement avec elle
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
 }

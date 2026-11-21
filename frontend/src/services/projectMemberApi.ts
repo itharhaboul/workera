@@ -13,17 +13,7 @@ export async function getProjectsMemberRequest(projectId :string): Promise<Proje
   return data.members;                                   
 } 
 
-export async function addProjectMemberRequest(projectId: string,email:string,role:string): Promise<ProjectMember> {
-  const token = localStorage.getItem('token');
-  const res = await fetch(`${API_URL}/${projectId}/members`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-    body: JSON.stringify({email,role }),
-  });
-  const data = await res.json();  
-  if (!res.ok) throw new Error(data.error || 'Something went wrong');
-  return data.member;
-}
+
 
 
 export async function updateProjectMemberRoleRequest(

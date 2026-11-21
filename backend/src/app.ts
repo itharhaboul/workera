@@ -6,6 +6,7 @@ import taskRoutes from './routes/taskRoute';
 import projectRoutes from './routes/projectRoute';
 import columnRoutes from './routes/columnRoute';
 import projectMemberRoutes from './routes/projectMemberRoute';
+import taskCommentsRouter from './routes/commentRoute';
 
 
 const app = express();
@@ -20,4 +21,5 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/columns', columnRoutes);
 app.use('/api/projects', projectMemberRoutes);
+app.use('/api', taskCommentsRouter);
 export default app;

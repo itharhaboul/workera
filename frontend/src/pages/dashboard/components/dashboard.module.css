@@ -75,6 +75,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap; /* NOUVEAU : les commentaires passent sous la tâche */
     gap: 0.5rem;
     padding: 0.6rem 0.5rem;
     border-bottom: 1px solid var(--line);
@@ -122,7 +123,12 @@
     margin-top: 0.75rem;
   }
   
-  /* NOUVEAU : le formulaire de modification prend toute la largeur de la ligne. */
+  /* NOUVEAU : la ligne en mode modification n'est plus un conteneur flex,
+     donc le formulaire prend toute la largeur de la carte. */
+  .taskItemEditing {
+    display: block;
+  }
+  
   .editForm {
     width: 100%;
   }
@@ -197,6 +203,60 @@
     background: var(--tint);
   }
   
+  /* NOUVEAU : commentaires sous une tâche */
+  .comments {
+    flex: 0 0 100%; /* prend toute la largeur, donc passe sur sa propre ligne */
+  }
+  
+  .linkButton {
+    padding: 0;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  
+  .commentList {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+  }
+  
+  .commentItem {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+  }
+  
+  .commentMeta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  
+  .commentDelete {
+    margin-left: auto;
+    padding: 0.1rem 0.4rem;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--danger);
+    background: #fff;
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  
+  .commentError {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    color: var(--danger);
+  }
+  
   .button:focus-visible,
   .cancelButton:focus-visible,
   .taskItem > select:focus-visible,
@@ -222,3 +282,4 @@
       transition: none;
     }
   }
+  
