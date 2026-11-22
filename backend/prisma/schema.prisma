@@ -18,6 +18,7 @@ model User {
 assignedTasks Task[] @relation("AssignedTasks")
 members ProjectMember[]
 comments Comment[]
+attachments Attachment[]
 }
 
 
@@ -40,6 +41,7 @@ model Task {
   assignedToId String?
 assignedTo   User?    @relation("AssignedTasks", fields: [assignedToId], references: [id])
 comments Comment[]
+attachments Attachment[]
 }
 
 model Project {
@@ -80,6 +82,18 @@ model Comment {
   content   String
   taskId    String
   task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)  //: quand on supprime une tâche, ses commentaires sont supprimés automatiquement avec elle
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Attachment {
+  id        String   @id @default(uuid())
+  fileName  String
+  filePath  String   @unique
+  size      Int
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   createdAt DateTime @default(now())

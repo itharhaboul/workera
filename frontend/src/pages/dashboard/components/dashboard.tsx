@@ -4,13 +4,14 @@ import { getMeRequest, getAllUsersRequest } from '../../../services/userApi';
 import { getProjectsRequest, createProjectRequest } from '../../../services/projectApi';
 import { getColumnsRequest, createColumnRequest } from '../../../services/columnApi';
 import { createTaskRequest, getTasksRequest, deleteTaskRequest, updateTaskRequest } from '../../../services/taskApi';
-import { getProjectsMemberRequest,updateProjectMemberRoleRequest } from '../../../services/projectMemberApi';
+import { getProjectsMemberRequest, addProjectMemberRequest, updateProjectMemberRoleRequest } from '../../../services/projectMemberApi';
 import type { User } from '../../../type/user';
 import type { Project } from '../../../type/project';
 import type { Column } from '../../../type/column';
 import type { Task } from '../../../type/task';
 import type { ProjectMember } from '../../../type/projectMember';
 import TaskComments from './TaskComments'; // NOUVEAU
+import TaskAttachments from './TaskAttachments'; // NOUVEAU
 import styles from './dashboard.module.css';
 
 export default function Dashboard() {
@@ -336,6 +337,8 @@ export default function Dashboard() {
                     <button onClick={() => handleDeleteTask(task.id)}>Delete</button>
                     {/* NOUVEAU : commentaires sous la tâche */}
                     <TaskComments taskId={task.id} currentUserId={user.id} isManager={isManager} />
+                    {/* NOUVEAU : pièces jointes sous la tâche */}
+                    <TaskAttachments taskId={task.id} />
                   </li>
                 )
               )}
