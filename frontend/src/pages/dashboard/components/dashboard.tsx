@@ -45,6 +45,12 @@ export default function Dashboard() {
   const [editDeadline, setEditDeadline] = useState('');
   const [editAssignedToId, setEditAssignedToId] = useState('');
   const [taskError, setTaskError] = useState(''); // NOUVEAU : message d'erreur des tâches (403, 400...)
+//search data
+  const [search, setSearch] = useState('');                    // ce que tu tapes
+const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie au backend
+  // FILTERS : '' veut dire "pas de filtre"
+  const [filterPriority, setFilterPriority] = useState('');
+  const [filterColumn, setFilterColumn] = useState('');        // status = colonne de la tâche
 
   const navigate = useNavigate();
 
@@ -71,10 +77,38 @@ export default function Dashboard() {
     }
     setEditingTaskId(null); // NOUVEAU : on ferme le formulaire si on change de projet
     setTaskError('');       // NOUVEAU : on efface l'ancien message
+    setSearch('');          // SEARCH : on vide la recherche quand on change de projet
+    setDebouncedSearch(''); // SEARCH
+    setFilterPriority('');  // FILTERS : on vide les filtres quand on change de projet
+    setFilterColumn('');    // FILTERS
     getColumnsRequest(selectedProject).then(setColumns).catch((err) => console.error(err));
-    getTasksRequest(selectedProject).then(setTasks).catch((err) => console.error(err));
+    // SEARCH : getTasksRequest a été déplacé dans l'effet des tâches (plus bas)
     getProjectsMemberRequest(selectedProject).then(setMembers).catch((err) => console.error(err));
   }, [selectedProject]);
+
+  // SEARCH : le debounce. On attend 300 ms sans frappe avant d'envoyer la recherche.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer); // si on retape avant 300 ms, on annule l'ancien minuteur
+  }, [search]);
+
+  // SEARCH : les tâches sont rechargées quand le projet OU la recherche change
+  useEffect(() => {
+    if (!selectedProject) return;
+    let cancelled = false; // ignore une réponse lente qui arriverait après une plus récente
+    getTasksRequest(selectedProject, {
+      search: debouncedSearch,
+      priority: filterPriority,  // FILTERS
+      columnId: filterColumn,    // FILTERS
+    })
+      .then((result) => {
+        if (!cancelled) setTasks(result);
+      })
+      .catch((err) => console.error(err));
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProject, debouncedSearch, filterPriority, filterColumn]); // FILTERS : relancer si un filtre change
 
   async function handleCreateProject(e: React.FormEvent) {
     e.preventDefault();
@@ -286,7 +320,58 @@ export default function Dashboard() {
               />
               <button type="submit" className={styles.button}>Create Column</button>
             </form>
+            
+            <div className={styles.form}>
+              <input
+                type="search"
+                placeholder="Search tasks..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={styles.input}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className={styles.cancelButton}
+                  onClick={() => {
+                    setSearch('');
+                    setDebouncedSearch('');
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
 
+            {/* FILTERS : filtre par priorité et par status (colonne) */}
+            <div className={styles.form}>
+              <select value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)} className={styles.input}>
+                <option value="">All priorities</option>
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+              </select>
+              <select value={filterColumn} onChange={(e) => setFilterColumn(e.target.value)} className={styles.input}>
+                <option value="">All statuses</option>
+                {columns.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              {(filterPriority || filterColumn) && (
+                <button
+                  type="button"
+                  className={styles.cancelButton}
+                  onClick={() => {
+                    setFilterPriority('');
+                    setFilterColumn('');
+                  }}
+                >
+                  Clear all filters
+                </button>
+              )}
+            </div>
+
+            {tasks.length === 0 && (debouncedSearch || filterPriority || filterColumn) && <p>No tasks found</p>}
             {/* NOUVEAU : message d'erreur des tâches (403, 400...) */}
             {taskError && <p>{taskError}</p>}
 

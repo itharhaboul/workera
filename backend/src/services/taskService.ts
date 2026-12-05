@@ -1,5 +1,6 @@
 import prisma from '../lib/prisma';
 import { getMemberRole } from './projectMemberService';
+import { Prisma } from '@prisma/client';   // for search task
 
 export async function createTask(
   title: string,
@@ -33,8 +34,13 @@ if (!role) {
 
   return newTask;
 }
+type TaskFilters = {
+  search?: string;
+  priority?: string;
+  columnId?: string;
+};
 
-export async function getTasksByProject(projectId: string, requestingUserId: string) {
+export async function getTasksByProject(projectId: string, requestingUserId: string,filters: TaskFilters = {} ) {
   if (!projectId) {
     throw { status: 400, message: "projectId is required" };
   }
@@ -42,13 +48,35 @@ export async function getTasksByProject(projectId: string, requestingUserId: str
   if (!role) {
     throw { status: 403, message: "You are not a member of this project" };
   }
-  return prisma.task.findMany({ where: { projectId } });
+  // on construit la condition pas à pas..for search task
+  const where: Prisma.TaskWhereInput = { projectId };
+
+  const text = typeof filters.search === 'string' ? filters.search.trim().slice(0, 100) : '';
+  if (text) {
+    where.OR = [
+      { title: { contains: text, mode: 'insensitive' } },
+      { description: { contains: text, mode: 'insensitive' } },
+    ];
+  }
+  // filtre priorité
+  if (typeof filters.priority === 'string' && filters.priority) {
+    if (!['LOW', 'MEDIUM', 'HIGH'].includes(filters.priority)) {
+      throw { status: 400, message: "Priority must be LOW, MEDIUM or HIGH" };
+    }
+    where.priority = filters.priority;
+  }
+
+  // filtre status (= colonne)
+  if (typeof filters.columnId === 'string' && filters.columnId) {
+    where.columnId = filters.columnId;
+  }
+  return prisma.task.findMany({ where }); 
 }
 
 export async function updateTask(  taskId: string,title: string,description: string,columnId:string,requestingUserId: string,  
 priority: string,               // NOUVEAU
-deadline: Date | null,          // NOUVEAU
-assignedToId: string | null) // NOUVEAU 
+deadline: Date | null,         
+assignedToId: string | null)  
 
 {
   const task = await prisma.task.findUnique({ where: { id: taskId } });//on trouve si id de task yas dans bdd

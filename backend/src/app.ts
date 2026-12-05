@@ -22,6 +22,5 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/columns', columnRoutes);
 app.use('/api/projects', projectMemberRoutes);
 app.use('/api', taskCommentsRouter);
-
-app.use('/api/tasks', attachmentRoutes);
+app.use('/api/tasks', attachmentRoutes);  
 export default app;

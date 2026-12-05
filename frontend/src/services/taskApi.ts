@@ -4,9 +4,15 @@ const API_URL = import.meta.env.VITE_API_URL_TASKS;
 
 
 
-export async function getTasksRequest(projectId: string): Promise<Task[]> {
+export async function getTasksRequest(projectId: string ,   filters: { search?: string; priority?: string; columnId?: string } = {}
+): Promise<Task[]> {
   const token = localStorage.getItem('token');
-  const res = await fetch(`${API_URL}?projectId=${projectId}`, {
+  const params = new URLSearchParams({ projectId });
+  if (filters.search) params.set('search', filters.search);
+  if (filters.priority) params.set('priority', filters.priority);
+  if (filters.columnId) params.set('columnId', filters.columnId);
+
+  const res = await fetch(`${API_URL}?${params.toString()}`, {
     method: 'GET',
     headers: { 'Authorization': `Bearer ${token}` },
   });

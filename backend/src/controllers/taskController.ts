@@ -26,9 +26,16 @@
           try {
             const projectId = req.query.projectId as string;
             const requestingUserId = req.userId as string;
-        
-            const tasks = await getTasksByProject(projectId, requestingUserId);
+
+            const filters = {
+              search: req.query.search as string | undefined,
+              priority: req.query.priority as string | undefined,
+              columnId: req.query.columnId as string | undefined,
+            }
+
+            const tasks = await getTasksByProject(projectId, requestingUserId, filters);
             return res.status(200).json({ tasks });
+
           } catch (err: any) {
             return res.status(err.status || 500).json({ error: err.message || "Something went wrong" });
           }
