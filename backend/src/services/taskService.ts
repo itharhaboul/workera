@@ -38,6 +38,8 @@ type TaskFilters = {
   search?: string;
   priority?: string;
   columnId?: string;
+  assignedToId?: string;   // NOUVEAU
+  due?: string;   //new also
 };
 
 export async function getTasksByProject(projectId: string, requestingUserId: string,filters: TaskFilters = {} ) {
@@ -70,6 +72,27 @@ export async function getTasksByProject(projectId: string, requestingUserId: str
   if (typeof filters.columnId === 'string' && filters.columnId) {
     where.columnId = filters.columnId;
   }
+    // filtre assigné
+    if (typeof filters.assignedToId === 'string' && filters.assignedToId) {
+      where.assignedToId = filters.assignedToId;
+    }
+      // filtre deadline
+  if (typeof filters.due === 'string' && filters.due) {
+    if (filters.due !== 'overdue' && filters.due !== 'soon') {
+      throw { status: 400, message: "due must be overdue or soon" };
+    }
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);          // début d'aujourd'hui
+
+    if (filters.due === 'overdue') {
+      where.deadline = { lt: today };
+    } else {
+      const limit = new Date(today);
+      limit.setUTCDate(limit.getUTCDate() + DUE_SOON_DAYS);
+      where.deadline = { gte: today, lte: limit };
+    }
+  }
+
   return prisma.task.findMany({ where }); 
 }
 

@@ -31,6 +31,8 @@
               search: req.query.search as string | undefined,
               priority: req.query.priority as string | undefined,
               columnId: req.query.columnId as string | undefined,
+              assignedToId: req.query.assignedToId as string | undefined,   // NOUVEAU
+              due: req.query.due as string | undefined,      //due filtre
             }
 
             const tasks = await getTasksByProject(projectId, requestingUserId, filters);

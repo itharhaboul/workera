@@ -51,6 +51,8 @@ const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie 
   // FILTERS : '' veut dire "pas de filtre"
   const [filterPriority, setFilterPriority] = useState('');
   const [filterColumn, setFilterColumn] = useState('');        // status = colonne de la tâche
+  const [filterAssignee, setFilterAssignee] = useState('');    // id de la personne assignée
+  const [filterDue, setFilterDue] = useState('');              // '', 'overdue' ou 'soon'
 
   const navigate = useNavigate();
 
@@ -81,6 +83,8 @@ const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie 
     setDebouncedSearch(''); // SEARCH
     setFilterPriority('');  // FILTERS : on vide les filtres quand on change de projet
     setFilterColumn('');    // FILTERS
+    setFilterAssignee('');  // FILTERS
+    setFilterDue('');       // FILTERS
     getColumnsRequest(selectedProject).then(setColumns).catch((err) => console.error(err));
     // SEARCH : getTasksRequest a été déplacé dans l'effet des tâches (plus bas)
     getProjectsMemberRequest(selectedProject).then(setMembers).catch((err) => console.error(err));
@@ -100,6 +104,8 @@ const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie 
       search: debouncedSearch,
       priority: filterPriority,  // FILTERS
       columnId: filterColumn,    // FILTERS
+      assignedToId: filterAssignee, // FILTERS
+      due: filterDue,               // FILTERS
     })
       .then((result) => {
         if (!cancelled) setTasks(result);
@@ -108,7 +114,7 @@ const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie 
     return () => {
       cancelled = true;
     };
-  }, [selectedProject, debouncedSearch, filterPriority, filterColumn]); // FILTERS : relancer si un filtre change
+  }, [selectedProject, debouncedSearch, filterPriority, filterColumn, filterAssignee, filterDue]); // FILTERS : relancer si un filtre change
 
   async function handleCreateProject(e: React.FormEvent) {
     e.preventDefault();
@@ -357,13 +363,28 @@ const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie 
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
-              {(filterPriority || filterColumn) && (
+              <select value={filterAssignee} onChange={(e) => setFilterAssignee(e.target.value)} className={styles.input}>
+                <option value="">All assignees</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.userId}>
+                    {users.find((u) => u.id === m.userId)?.username || m.userId}
+                  </option>
+                ))}
+              </select>
+              <select value={filterDue} onChange={(e) => setFilterDue(e.target.value)} className={styles.input}>
+                <option value="">Any deadline</option>
+                <option value="overdue">Overdue</option>
+                <option value="soon">Due soon (7 days)</option>
+              </select>
+              {(filterPriority || filterColumn || filterAssignee || filterDue) && (
                 <button
                   type="button"
                   className={styles.cancelButton}
                   onClick={() => {
                     setFilterPriority('');
                     setFilterColumn('');
+                    setFilterAssignee('');
+                    setFilterDue('');
                   }}
                 >
                   Clear all filters
@@ -371,7 +392,7 @@ const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie 
               )}
             </div>
 
-            {tasks.length === 0 && (debouncedSearch || filterPriority || filterColumn) && <p>No tasks found</p>}
+            {tasks.length === 0 && (debouncedSearch || filterPriority || filterColumn || filterAssignee || filterDue) && <p>No tasks found</p>}
             {/* NOUVEAU : message d'erreur des tâches (403, 400...) */}
             {taskError && <p>{taskError}</p>}
 
