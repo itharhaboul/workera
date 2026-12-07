@@ -12,6 +12,7 @@ import type { Task } from '../../../type/task';
 import type { ProjectMember } from '../../../type/projectMember';
 import TaskComments from './TaskComments'; // NOUVEAU
 import TaskAttachments from './TaskAttachments'; // NOUVEAU
+import ProjectActivity from './ProjectActivity'; // ACTIVITY LOG
 import styles from './dashboard.module.css';
 
 export default function Dashboard() {
@@ -474,6 +475,10 @@ const [debouncedSearch, setDebouncedSearch] = useState('');  // ce qu'on envoie 
               <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={styles.input} />
               <button type="submit" className={styles.button}>Create Task</button>
             </form>
+
+            {/* ACTIVITY LOG : journal d'activité du projet */}
+            <h2 className={styles.subtitle}>Activity</h2>
+            <ProjectActivity projectId={selectedProject} />
           </>
         )}
       </div>

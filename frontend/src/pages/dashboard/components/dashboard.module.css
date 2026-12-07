@@ -257,6 +257,62 @@
     color: var(--danger);
   }
   
+  /* NOUVEAU : pièces jointes sous une tâche */
+  .attachments {
+    flex: 0 0 100%; /* prend toute la largeur, donc passe sur sa propre ligne */
+  }
+  
+  .attachmentList {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+  }
+  
+  .attachmentItem {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  
+  .fileInput {
+    font: inherit;
+    font-size: 0.85rem;
+    max-width: 100%;
+  }
+  
+  /* NOUVEAU : journal d'activité */
+  .activityList {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+  }
+  
+  .activityItem {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  
+  .activityTime {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  
+  /* NOUVEAU : recherche de tâches */
+  .searchRow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+  }
+  
+  .noResults {
+    margin: 0.5rem 0;
+    color: var(--muted);
+  }
+  
   .button:focus-visible,
   .cancelButton:focus-visible,
   .taskItem > select:focus-visible,
@@ -282,312 +338,3 @@
       transition: none;
     }
   }
-  /* dashboard.module.css
-   Mêmes noms de classes que dans Dashboard.tsx. */
-
-.page {
-  --ink: #1b2a41;
-  --muted: #5b6b80;
-  --line: #d9e0e8;
-  --tint: #f3f6f9;
-  --accent: #0f766e;
-  --accent-strong: #115e59;
-  --danger: #b42318;
-
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 2rem 1rem;
-  background: #e8eef3;
-  color: var(--ink);
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
-    "Helvetica Neue", Arial, sans-serif;
-  line-height: 1.5;
-}
-
-.card {
-  --pad: 2rem;
-  width: 100%;
-  max-width: 640px;
-  padding: var(--pad);
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(27, 42, 65, 0.08),
-    0 14px 32px -14px rgba(27, 42, 65, 0.35);
-}
-
-/* Le seul geste fort de la page : un bandeau encre en tête de carte.
-   Les marges négatives annulent le padding de .card pour qu'il touche les bords. */
-.title {
-  margin: calc(var(--pad) * -1) calc(var(--pad) * -1) 1.25rem;
-  padding: 1.25rem var(--pad);
-  background: var(--ink);
-  color: #fff;
-  border-radius: 14px 14px 0 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-/* Un filet net sépare chaque section : Projects / Members / Columns / Create Task. */
-.subtitle {
-  margin: 2rem 0 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 2px solid var(--ink);
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.infoBox {
-  margin-bottom: 1rem;
-  color: var(--muted);
-}
-
-.infoBox p {
-  margin: 0.25rem 0;
-}
-
-/* Listes : des lignes séparées par un filet, pas une pile de cartes. */
-.taskList {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0 1rem;
-}
-
-.taskItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap; /* NOUVEAU : les commentaires passent sous la tâche */
-  gap: 0.5rem;
-  padding: 0.6rem 0.5rem;
-  border-bottom: 1px solid var(--line);
-  transition: background-color 0.15s;
-}
-
-.taskItem:hover {
-  background: var(--tint);
-}
-
-.taskItem > span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* CORRIGÉ : ">" = enfant direct du <li>.
-   Le select de colonne et les boutons Edit/Delete sont stylés,
-   mais pas les select et boutons qui sont DANS le formulaire de modification. */
-.taskItem > select,
-.taskItem > button {
-  padding: 0.3rem 0.5rem;
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--ink);
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.taskItem > button {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-
-.taskItem > button:hover {
-  background: #fdecea;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-/* NOUVEAU : la ligne en mode modification n'est plus un conteneur flex,
-   donc le formulaire prend toute la largeur de la carte. */
-.taskItemEditing {
-  display: block;
-}
-
-.editForm {
-  width: 100%;
-}
-
-/* Le message d'erreur des membres (<p> sans className dans le JSX). */
-.form p {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--danger);
-}
-
-/* Le select des projets est un .input posé juste après le formulaire. */
-.form + .input {
-  margin-top: 0.75rem;
-}
-
-.input {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  font: inherit;
-  color: var(--ink);
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.input::placeholder {
-  color: #6f7f93;
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2);
-}
-
-.button {
-  margin-top: 0.5rem;
-  padding: 0.6rem 0.9rem;
-  font: inherit;
-  font-weight: 600;
-  color: #fff;
-  background: var(--accent);
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.15s, transform 0.05s;
-}
-
-.button:hover {
-  background: var(--accent-strong);
-}
-
-.button:active {
-  transform: translateY(1px);
-}
-
-/* NOUVEAU : bouton secondaire (Cancel) */
-.cancelButton {
-  padding: 0.6rem 0.9rem;
-  font: inherit;
-  color: var(--muted);
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.cancelButton:hover {
-  background: var(--tint);
-}
-
-/* NOUVEAU : commentaires sous une tâche */
-.comments {
-  flex: 0 0 100%; /* prend toute la largeur, donc passe sur sa propre ligne */
-}
-
-.linkButton {
-  padding: 0;
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--accent);
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.commentList {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0;
-}
-
-.commentItem {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.9rem;
-}
-
-.commentMeta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.commentDelete {
-  margin-left: auto;
-  padding: 0.1rem 0.4rem;
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--danger);
-  background: #fff;
-  border: 1px solid var(--danger);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.commentError {
-  margin: 0.25rem 0 0;
-  font-size: 0.9rem;
-  color: var(--danger);
-}
-
-/* NOUVEAU : pièces jointes sous une tâche */
-.attachments {
-  flex: 0 0 100%; /* prend toute la largeur, donc passe sur sa propre ligne */
-}
-
-.attachmentList {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0;
-}
-
-.attachmentItem {
-  padding: 0.4rem 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
-
-.fileInput {
-  font: inherit;
-  font-size: 0.85rem;
-  max-width: 100%;
-}
-
-.button:focus-visible,
-.cancelButton:focus-visible,
-.taskItem > select:focus-visible,
-.taskItem > button:focus-visible {
-  outline: 3px solid rgba(15, 118, 110, 0.45);
-  outline-offset: 2px;
-}
-
-@media (max-width: 520px) {
-  .card {
-    --pad: 1.25rem;
-  }
-
-  .taskItem {
-    flex-wrap: wrap;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .taskItem,
-  .input,
-  .button {
-    transition: none;
-  }
-}
-  

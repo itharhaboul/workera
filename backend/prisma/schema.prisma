@@ -19,6 +19,7 @@ assignedTasks Task[] @relation("AssignedTasks")
 members ProjectMember[]
 comments Comment[]
 attachments Attachment[]
+activityLogs ActivityLog[]
 }
 
 
@@ -54,6 +55,7 @@ model Project {
   createdAt DateTime @default(now())
    tasks Task[]
    members ProjectMember[]
+   activityLogs ActivityLog[]
 }
 
 model Column {
@@ -97,4 +99,19 @@ model Attachment {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id])
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  action      String
+  entityType  String //نوع الشيء: TASK, COMMENT..
+  entityId    String
+  description String
+  createdAt   DateTime @default(now())
+
+  @@index([projectId, createdAt]) //باش الطلب "آخر أحداث هذا المشروع" يكون سريع حتى كي يكبر الجدول
 }

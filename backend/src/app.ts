@@ -8,9 +8,10 @@ import columnRoutes from './routes/columnRoute';
 import projectMemberRoutes from './routes/projectMemberRoute';
 import taskCommentsRouter from './routes/commentRoute';
 import attachmentRoutes from './routes/attachmentRoute';
+import activityRoutes from './routes/activityRoute';
+
 
 const app = express();
-
 app.use(cors());
 app.use(express.json());
 
@@ -22,5 +23,6 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/columns', columnRoutes);
 app.use('/api/projects', projectMemberRoutes);
 app.use('/api', taskCommentsRouter);
-app.use('/api/tasks', attachmentRoutes);  
+app.use('/api/tasks', attachmentRoutes);  app.use('/api/projects', activityRoutes);
+
 export default app;
